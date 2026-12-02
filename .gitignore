@@ -1,0 +1,20 @@
+# Локальные настройки, журналы и состояние агента
+.env
+.env.*
+!.env.example
+*.log
+*.pid
+settings.bin
+
+# Кэш Python и локальные окружения
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Резервные копии и временные файлы
+/backups/
+~$*
+Thumbs.db
+.DS_Store

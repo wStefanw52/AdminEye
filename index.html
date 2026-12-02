@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdminEye</title>
+<link rel="icon" type="image/x-icon" href="/admineye.ico">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1419;
+    --card: #1a2130;
+    --line: #2a3347;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --bad: #f85149;
+    --accent: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.4;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+
+  header {
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    justify-content: space-between; gap: 8px; margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; }
+  h1 span { color: var(--accent); }
+  .summary { color: var(--muted); font-size: 15px; }
+  .summary b { color: var(--text); }
+
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1px;
+       color: var(--muted); margin: 32px 0 12px; }
+
+  .grid {
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px;
+    transition: opacity .3s, border-color .3s;
+  }
+  .card.offline { opacity: .55; border-color: var(--bad); }
+
+  .card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok);
+         box-shadow: 0 0 8px var(--ok); flex: none; }
+  .offline .dot { background: var(--bad); box-shadow: none; }
+  .name { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+  .status { margin-left: auto; font-size: 13px; color: var(--ok); }
+  .offline .status { color: var(--bad); }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+
+  .metric { margin-bottom: 12px; }
+  .metric-row { display: flex; justify-content: space-between;
+                font-size: 14px; margin-bottom: 4px; }
+  .metric-row span:first-child { color: var(--muted); }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .fill { height: 100%; background: var(--ok); border-radius: 4px;
+          transition: width .5s, background .3s; }
+  .fill.mid { background: var(--warn); }
+  .fill.high { background: var(--bad); }
+
+  .interval { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line);
+              display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+              font-size: 13px; color: var(--muted); }
+  .interval > span { white-space:nowrap; flex-shrink:0; }
+  .interval button {
+    background: transparent; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 6px; font: inherit; cursor: pointer; white-space:nowrap; flex:1; min-width:0;
+  }
+  .interval button:hover { border-color: var(--accent); }
+  .interval button.active { background: var(--accent); border-color: var(--accent);
+                            color: #0b1220; font-weight: 600; }
+
+  .power { margin-top: 12px; display: flex; gap: 8px; }
+  .power button {
+    flex: 1; background: transparent; color: var(--text);
+    border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px; font: inherit; cursor: pointer;
+  }
+  .power .reboot:hover { border-color: var(--warn); color: var(--warn); }
+  .power .off:hover { border-color: var(--bad); color: var(--bad); }
+
+  .empty { color: var(--muted); border: 1px dashed var(--line); border-radius: 12px;
+           padding: 32px 16px; text-align: center; }
+  .empty code { background: var(--card); padding: 2px 6px; border-radius: 4px; }
+
+  .log { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+         padding: 12px 16px; font-family: Consolas, monospace; font-size: 13px;
+         min-height: 48px; }
+  .log div { padding: 2px 0; color: var(--muted); }
+  .log div:first-child { color: var(--text); }
+
+  .conn { font-size: 13px; color: var(--ok); }
+  .conn.lost { color: var(--bad); }
+
+  .login { max-width: 320px; margin: 15vh auto 0; background: var(--card);
+           border: 1px solid var(--line); border-radius: 12px; padding: 24px;
+           display: flex; flex-direction: column; gap: 12px; }
+  .login h2 { margin: 0; color: var(--text); text-transform: none;
+              letter-spacing: 0; font-size: 20px; }
+  .login input { background: var(--bg); color: var(--text);
+                 border: 1px solid var(--line); border-radius: 6px;
+                 padding: 10px; font: inherit; }
+  .login button { background: var(--accent); color: #0b1220; border: 0;
+                  border-radius: 6px; padding: 10px; font: inherit;
+                  font-weight: 600; cursor: pointer; }
+  .err { color: var(--bad); font-size: 13px; margin: 0; min-height: 1em; }
+  .logout { background: transparent; color: var(--muted); border: 1px solid var(--line);
+            border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer;
+            margin-left: 12px; }
+  .logout:hover { color: var(--text); border-color: var(--accent); }
+
+  .screen-btn { margin-top: 8px; width: 100%; background: transparent; color: var(--text);
+                border: 1px solid var(--line); border-radius: 6px; padding: 6px;
+                font: inherit; cursor: pointer; }
+  .screen-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 10;
+           display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal-box { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+               padding: 12px; max-width: 100%; max-height: 100%;
+               display: flex; flex-direction: column; gap: 8px; }
+  .modal-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .modal-head .hint { color: var(--muted); font-size: 12px; flex: 1; }
+  .modal-head button { background: var(--bad); color: #fff; border: 0; border-radius: 6px;
+                       padding: 6px 12px; font: inherit; cursor: pointer; }
+  #screenImg { display: block; max-width: 100%; max-height: calc(100vh - 140px);
+               cursor: crosshair; background: #000; user-select: none; }
+
+  .metric-small { display: flex; align-items: center; gap: 8px;
+                  font-size: 13px; color: var(--muted); padding: 5px 0; }
+  .metric-small .ico { flex: none; width: 16px; text-align: center; opacity: .8; }
+  .metric-small .lbl { flex: 1; }
+  .metric-small b { color: var(--text); font-weight: 600; }
+  .extra-box { margin-top: 2px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .forget-btn { margin-top: 8px; width: 100%; background: transparent; color: var(--muted);
+                border: 1px dashed var(--line); border-radius: 6px; padding: 6px;
+                font: inherit; cursor: pointer; }
+  .forget-btn:hover { border-color: var(--bad); color: var(--bad); }
+  /* Единое оформление панели, карточек и форм. */
+  body { background: radial-gradient(ellipse at top left, #172b43 0, transparent 48%), #0c121c; }
+  .wrap { max-width: 1280px; padding-top: 36px; }
+  header { align-items: center; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 32px; letter-spacing: -1px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .card { background: linear-gradient(145deg, #1b2638, #151d2b); padding: 22px; border-radius: 18px; box-shadow: 0 8px 26px #0002; }
+  .card.offline { opacity: .8; border-color: #703b43; }
+  .status { padding: 4px 9px; border-radius: 20px; background: #3fb95015; white-space: nowrap; }
+  .offline .status { background: #f8514915; }
+  .bar { height: 7px; }
+  button, input, select { font: inherit; }
+  button { border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; color: var(--text); background: #26364b; cursor: pointer; transition: background .15s; }
+  button:hover { background: #30455f; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input, select { border: 1px solid #3b4b63; border-radius: 9px; padding: 11px 12px; color: var(--text); background: #0f1826; min-width: 0; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  input::placeholder { color: #8291a8; }
+  select option { background: #162131; }
+  .toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:22px 0; }
+  .toolbar input { flex:1; min-width:180px; }
+  .toolbar select { min-width:180px; }
+  .toolbar input, .toolbar select { min-height: 47px; }
+  .log { padding:18px; line-height:1.8; }
+  @media(max-width:640px) {
+    .wrap { padding:20px 12px 36px; }
+    .toolbar input { flex-basis:100%; min-width:0; }
+    .toolbar select { flex:1; min-width:0; }
+    #updateTime { flex-basis:100%; }
+    .card { padding:16px; }
+    .summary { width:100%; display:flex; align-items:center; justify-content:space-between; }
+  }
+  .spark-legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); margin-top:5px; }
+  .spark-legend .spark-cpu { color:#58a6ff; }
+  .spark-legend .spark-ram { color:#3fb950; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand img { width:40px; height:40px; flex:none; }
+  .card.paused { border-color:var(--warn); }
+  .paused .dot { background:var(--warn); box-shadow:none; }
+  .paused .status { color:var(--warn); }
+  .screen-btn:disabled { cursor:default; opacity:.65; }
+</style>
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+  <div class="brand"><img src="/admineye.ico" width="40" height="40" alt=""><h2>Вход в AdminEye</h2></div>
+  <input id="user" placeholder="Логин" autocomplete="username">
+  <input id="pass" type="password" placeholder="Пароль" autocomplete="current-password">
+  <button id="loginBtn">Войти</button>
+  <p class="err" id="loginErr"></p>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <div class="brand"><img src="/admineye.ico" width="40" height="40" alt=""><div><h1>Admin<span>Eye</span></h1><div class="subtitle">Мониторинг и управление локальной сетью</div></div></div>
+    <div class="summary">
+      <span id="summary">загрузка…</span>
+      <button class="logout" id="logoutBtn">Выйти</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input id="nodeSearch" type="search" aria-label="Поиск компьютера" placeholder="Поиск по имени или IP…">
+    <select id="nodeFilter" aria-label="Статус компьютера">
+      <option value="all">Все компьютеры</option>
+      <option value="online">Только онлайн</option>
+      <option value="paused">На паузе</option>
+      <option value="offline">Не отвечают</option>
+    </select>
+    <span id="updateTime" class="meta" style="margin:0"></span>
+  </div>
+  <div id="nodes" class="grid"></div>
+
+  <h2>Журнал событий</h2>
+  <div class="log" id="log"></div>
+  <p class="conn" id="conn"></p>
+</div>
+
+<div id="screenModal" class="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <b id="screenTitle"></b>
+      <span class="hint">Клик - левая кнопка, правый клик - правая, колесо - прокрутка. Печатайте прямо на странице.</span>
+      <label class="hint" style="flex:none"><input type="checkbox" id="kbToggle" checked> Клавиатура</label>
+      <button id="screenClose">Закрыть</button>
+    </div>
+    <img id="screenImg" alt="Экран узла" draggable="false">
+    <p class="err" id="screenErr"></p>
+  </div>
+</div>
+
+<script>
+  const INTERVALS = [2, 5, 10, 30];   // варианты для кнопок, секунды
+  const nodesBox = document.getElementById("nodes");
+  const logBox = document.getElementById("log");
+  const summary = document.getElementById("summary");
+  const conn = document.getElementById("conn");
+  const loginBox = document.getElementById("login");
+  const appBox = document.getElementById("app");
+  const nodeFilter = document.getElementById("nodeFilter");
+  let latestNodes = [];
+  function renderNodes() {
+    const search = document.getElementById("nodeSearch").value.trim().toLowerCase();
+    const filter = nodeFilter.value;
+    const visible = latestNodes.filter(n => (n.name + " " + n.ip).toLowerCase().includes(search)
+      && (filter === "all" || filter === (n.online ? "online" : n.paused ? "paused" : "offline")));
+    nodesBox.replaceChildren(...visible.map(card));
+    if (!visible.length) nodesBox.append(el("div", "empty", latestNodes.length
+      ? "По этим условиям компьютеры не найдены."
+      : "Ожидаем подключения. Запустите AdminEye.exe на компьютерах локальной сети."));
+  }
+  document.getElementById("nodeSearch").oninput = renderNodes;
+  nodeFilter.onchange = renderNodes;
+  // Создаёт элемент. Текст ставим через textContent (не innerHTML):
+  // имя узла приходит по сети, ему нельзя доверять.
+  function el(tag, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function metric(label, value) {
+    const box = el("div", "metric");
+    const row = el("div", "metric-row");
+    row.append(el("span", "", label), el("span", "", Number.isFinite(value) ? value.toFixed(1) + "%" : "—"));
+    const bar = el("div", "bar");
+    const fill = el("div", "fill" + (value > 85 ? " high" : value > 60 ? " mid" : ""));
+    fill.style.width = (Number.isFinite(value) ? Math.min(value, 100) : 0) + "%";
+    bar.append(fill);
+    box.append(row, bar);
+    return box;
+  }
+
+  // История хранится сервером: повторный опрос не добавляет ложных точек.
+  function sparkline(history) {
+    const box = el("div", "metric");
+    const span = history && history.length > 1 ? Math.max(1, history[history.length - 1].time - history[0].time) : 0;
+    const period = span < 60 ? Math.round(span) + " с" : Math.floor(span / 60) + " мин " + Math.round(span % 60) + " с";
+    box.append(el("div", "meta", "CPU / RAM · " + (span ? "за " + period : "накапливаем историю")));
+    if (!history || history.length < 2) {
+      box.append(el("div", "meta", "Накапливаем историю…"));
+      return box;
+    }
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 280 110");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "История CPU и RAM за " + period);
+    svg.style.cssText = "width:100%;height:110px;background:var(--bg);border-radius:4px";
+    const start = history[0].time;
+    for (const [key, color] of [["cpu", "#58a6ff"], ["ram", "#3fb950"]]) {
+      const path = document.createElementNS(ns, "polyline");
+      path.setAttribute("points", history.map(p =>
+        ((p.time - start) / span * 276 + 2).toFixed(1) + "," +
+        ((key === "cpu" ? 48 : 103) - Math.max(0, Math.min(100, p[key])) * .35).toFixed(1)).join(" "));
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", color);
+      path.setAttribute("stroke-width", "2");
+      svg.append(path);
+    }
+    const divider = document.createElementNS(ns, "line");
+    for (const [attr, value] of Object.entries({x1:2, x2:278, y1:55, y2:55, stroke:"#303b4b"})) divider.setAttribute(attr, value);
+    svg.append(divider);
+    for (const [label, y, color] of [["CPU", 11, "#58a6ff"], ["RAM", 66, "#3fb950"]]) {
+      const text = document.createElementNS(ns, "text");
+      text.setAttribute("x", "4"); text.setAttribute("y", y);
+      text.setAttribute("fill", color); text.setAttribute("font-size", "10");
+      text.textContent = label; svg.append(text);
+    }
+    const legend = el("div", "spark-legend");
+    legend.append(el("span", "spark-cpu", "● CPU сверху"), el("span", "spark-ram", "● RAM снизу"), el("span", "", "0–100%"));
+    box.append(svg, legend);
+    return box;
+  }
+
+  function showLogin(yes) {
+    loginBox.hidden = !yes;
+    appBox.hidden = yes;
+  }
+
+  async function login() {
+    const err = document.getElementById("loginErr");
+    try {
+      const r = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user: document.getElementById("user").value,
+          password: document.getElementById("pass").value,
+        }),
+      });
+      if (r.ok) {
+        document.getElementById("pass").value = "";
+        err.textContent = "";
+        refresh();
+      } else {
+        err.textContent = "Неверный логин или пароль";
+      }
+    } catch (e) {
+      err.textContent = "Нет связи с сервером";
+    }
+  }
+
+  async function logout() {
+    closeScreen();
+    await fetch("/api/logout", { method: "POST" });
+    showLogin(true);
+  }
+
+  async function setInterval_(name, value) {
+    await fetch("/api/interval?name=" + encodeURIComponent(name) + "&value=" + value,
+                { method: "POST" });
+    refresh();
+  }
+
+  async function power(name, action) {
+    const word = action === "reboot" ? "перезагрузить" : "выключить";
+    if (!confirm("Точно " + word + " «" + name + "»?")) return;
+    await fetch("/api/command?name=" + encodeURIComponent(name) + "&action=" + action,
+                { method: "POST" });
+    refresh();
+  }
+
+  async function setAgentPaused(name, paused) {
+    if (paused && !confirm("Приостановить мониторинг на «" + name + "»? Метрики, экран, управление и автозагрузка отключатся. Возобновить мониторинг можно кнопкой «Подключить агент».")) return;
+    const action = paused ? "pause_agent" : "resume_agent";
+    try {
+      const response = await fetch("/api/command?name=" + encodeURIComponent(name) + "&action=" + action, {method: "POST"});
+      if (!response.ok) throw new Error("Команда не принята");
+      if (nodeFilter.value === (paused ? "online" : "paused")) nodeFilter.value = "all";
+      await refresh();
+    } catch {
+      alert(paused ? "Не удалось остановить мониторинг. Проверьте связь с компьютером." : "Не удалось подключить агент. Проверьте фоновую связь или откройте AdminEye.exe на компьютере.");
+    }
+  }
+
+  // ---- демонстрация экрана и управление мышью
+  const screenModal = document.getElementById("screenModal");
+  const screenImg = document.getElementById("screenImg");
+  const screenErr = document.getElementById("screenErr");
+  let screenNode = null;
+  let mouseQueue = Promise.resolve();   // команды мыши уходят строго по очереди
+
+  function openScreen(name) {
+    screenNode = name;
+    document.getElementById("screenTitle").textContent = "Экран: " + name;
+    screenErr.textContent = "Подключение…";
+    screenModal.hidden = false;
+    screenImg.src = "/api/screen?name=" + encodeURIComponent(name) + "&t=" + Date.now();
+  }
+
+  function closeScreen() {
+    screenImg.removeAttribute("src");   // закрывает поток, агент перестаёт слать кадры
+    screenModal.hidden = true;
+    screenNode = null;
+  }
+
+  function sendMouse(kind, e, button, dy) {
+    if (!screenNode) return;
+    const r = screenImg.getBoundingClientRect();
+    if (!r.width || !r.height || !screenImg.naturalWidth) return;
+    const x = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+    const y = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+    const url = "/api/mouse?name=" + encodeURIComponent(screenNode) +
+                "&type=" + kind + "&x=" + x.toFixed(6) + "&y=" + y.toFixed(6) +
+                "&button=" + (button || "left") + "&dy=" + (dy || 0);
+    mouseQueue = mouseQueue.then(() => fetch(url, { method: "POST" })).catch(() => {});
+  }
+
+  screenImg.onload = () => { screenErr.textContent = ""; };
+  screenImg.onerror = () => {
+    if (screenNode) screenErr.textContent = "Нет изображения: агент не подключён или нужен вход.";
+  };
+  screenImg.onclick = e => sendMouse("click", e, "left");
+  screenImg.oncontextmenu = e => { e.preventDefault(); sendMouse("click", e, "right"); };
+  screenImg.onwheel = e => {
+    e.preventDefault();
+    sendMouse("scroll", e, "left", e.deltaY > 0 ? -3 : 3);
+  };
+  document.getElementById("screenClose").onclick = closeScreen;
+
+  // клавиатура: нажатия со страницы уходят на удалённый ПК (пока окно экрана открыто)
+  const kbToggle = document.getElementById("kbToggle");
+  const SKIP_KEYS = ["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock",
+                     "ContextMenu", "Dead", "Process", "Unidentified"];
+  document.addEventListener("keydown", e => {
+    if (!screenNode || !kbToggle.checked || e.isComposing) return;
+    if (SKIP_KEYS.includes(e.key)) return;   // одиночные модификаторы не шлём
+    e.preventDefault();                      // чтобы страница не реагировала сама
+    const url = "/api/key?name=" + encodeURIComponent(screenNode) +
+                "&key=" + encodeURIComponent(e.key) +
+                "&code=" + encodeURIComponent(e.code) +
+                "&ctrl=" + (e.ctrlKey ? 1 : 0) + "&alt=" + (e.altKey ? 1 : 0) +
+                "&shift=" + (e.shiftKey ? 1 : 0) + "&meta=" + (e.metaKey ? 1 : 0);
+    mouseQueue = mouseQueue.then(() => fetch(url, { method: "POST" })).catch(() => {});
+  });
+
+  function card(n) {
+    const paused = !n.online && n.paused;
+    const c = el("div", "card" + (n.online ? "" : paused ? " paused" : " offline"));
+
+    const head = el("div", "card-head");
+    head.append(el("div", "dot"), el("div", "name", n.name),
+                el("div", "status", n.online ? "онлайн" : paused ? "на паузе" : "не отвечает"));
+    c.append(head);
+    const details = paused ? (n.control_online ? "фоновая связь активна" : "фоновая связь потеряна")
+      : n.ago == null ? "метрик пока нет"
+      : (n.online ? "данные " : "последние данные ") + n.ago + " с назад";
+    c.append(el("div", "meta", n.ip + " · " + details));
+
+    c.append(metric("Процессор", n.cpu), metric("Память", n.ram));
+    if (n.gpu !== null && n.gpu !== undefined) c.append(metric("Видеокарта", n.gpu));
+    if (n.gpu_mem !== null && n.gpu_mem !== undefined) c.append(metric("Память видеокарты", n.gpu_mem));
+    if (n.disk !== null && n.disk !== undefined) c.append(metric(n.disk_name ? "Диск " + n.disk_name : "Диск", n.disk));
+
+    c.append(sparkline(n.history));
+    const extra = el("div", "extra-box");
+    const line = (icon, label, value) => {
+      if (value === null || value === undefined) return;
+      const row = el("div", "metric-small");
+      row.append(el("span", "ico", icon), el("span", "lbl", label), el("b", "", value));
+      extra.append(row);
+    };
+    if (n.net_down !== null && n.net_down !== undefined) {
+      line("↓", "Сеть", n.net_down.toFixed(0) + " КБ/с");
+    }
+    if (n.net_up !== null && n.net_up !== undefined) {
+      line("↑", "Сеть", n.net_up.toFixed(0) + " КБ/с");
+    }
+    if (n.uptime !== null && n.uptime !== undefined) {
+      const hh = Math.floor(n.uptime / 3600), mm = Math.floor((n.uptime % 3600) / 60);
+      line("⏱", "Аптайм", hh + " ч " + mm + " мин");
+    }
+    if (extra.children.length) c.append(extra);
+
+    const iv = el("div", "interval");
+    iv.append(el("span", "", "Слать раз в:"));
+    iv.title = "Интервал метрик. Проверка статуса страницей и поток экрана работают отдельно.";
+    for (const s of INTERVALS) {
+      const b = el("button", s === n.interval ? "active" : "", s + " с");
+      b.onclick = () => setInterval_(n.name, s);
+      iv.append(b);
+    }
+    c.append(iv);
+
+    if (n.online) {
+      const p = el("div", "power");
+      const r = el("button", "reboot", "Перезагрузить");
+      const o = el("button", "off", "Выключить");
+      r.onclick = () => power(n.name, "reboot");
+      o.onclick = () => power(n.name, "shutdown");
+      p.append(r, o);
+      c.append(p);
+      if (n.remote_pause) {
+        const stop = el("button", "screen-btn", n.pending_command === "pause_agent" ? "Пауза в очереди…" : "Приостановить агент");
+        stop.disabled = n.pending_command === "pause_agent";
+        stop.onclick = () => setAgentPaused(n.name, true);
+        c.append(stop);
+      }
+      if (n.screen) {
+        const s = el("button", "screen-btn", "Показать экран и управлять мышью");
+        s.onclick = () => openScreen(n.name);
+        c.append(s);
+      }
+    } else if (paused && n.remote_pause) {
+      const pending = n.pending_command === "resume_agent";
+      const waiting = n.control_online ? "Подключение в очереди…" : "Ждём связи с агентом…";
+      const resume = el("button", "screen-btn", pending ? waiting : "Подключить агент");
+      resume.disabled = pending;
+      resume.onclick = () => setAgentPaused(n.name, false);
+      c.append(resume);
+      if (!n.control_online) {
+        c.append(el("div", "meta", "Запрос выполнится после восстановления связи. Если агент завершён, запустите AdminEye.exe на этом ПК."));
+      }
+    }
+    if (!n.online && !n.control_online && n.pending_command !== "resume_agent") {
+      const f = el("button", "forget-btn", "Забыть узел");
+      f.onclick = async () => {
+        if (!confirm("Убрать «" + n.name + "» из списка?")) return;
+        const response = await fetch("/api/forget?name=" + encodeURIComponent(n.name), { method: "POST" });
+        if (!response.ok) alert("Не удалось забыть узел: возможно, он уже подключился.");
+        refresh();
+      };
+      c.append(f);
+    }
+    return c;
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch("/api/nodes");
+      if (r.status === 401) { showLogin(true); return; }
+      showLogin(false);
+      const data = await r.json();
+      latestNodes = data.nodes;
+      if (screenNode && !latestNodes.some(n => n.name === screenNode && n.online)) closeScreen();
+      const received = Math.max(0, ...data.nodes.map(n => n.received_at || 0));
+      document.getElementById("updateTime").textContent = received
+        ? "Последние метрики: " + new Date(received * 1000).toLocaleTimeString("ru-RU")
+        : "Ожидаем метрики";
+      const online = data.nodes.filter(n => n.online).length;
+      summary.replaceChildren();
+      summary.append(el("b", "", online), " из " + data.nodes.length + " узлов онлайн");
+
+      renderNodes();
+
+      logBox.replaceChildren(...data.events.map(t => el("div", "", t)));
+      conn.textContent = "";
+      conn.className = "conn";
+    } catch (e) {
+      conn.textContent = "Нет связи с сервером, пробую снова…";
+      conn.className = "conn lost";
+    }
+  }
+
+  document.getElementById("loginBtn").onclick = login;
+  document.getElementById("logoutBtn").onclick = logout;
+  document.getElementById("pass").onkeydown = e => { if (e.key === "Enter") login(); };
+
+  refresh();
+  window.setInterval(refresh, 2000);   // обновляем страницу каждые 2 секунды
+</script>
+</body>
+</html>
