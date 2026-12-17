@@ -3,7 +3,7 @@ import json
 import time
 import unittest
 from unittest.mock import Mock
-import server
+from server import server
 
 
 class PauseResumeTests(unittest.IsolatedAsyncioTestCase):

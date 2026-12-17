@@ -24,8 +24,8 @@ const sample = [
 const context = vm.createContext({document, URL, Date, console, window:{setInterval(){}}, confirm:()=>true,
   fetch:async(url, options)=>{calls.push({url,options});return {ok:true,status:200,json:async()=>({nodes:sample,events:[]})};},
 });
-for (const match of fs.readFileSync('index.html','utf8').matchAll(/id="([^"]+)"/g)) elements.set(match[1], new Element('div'));
-vm.runInContext(fs.readFileSync('index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1], context);
+for (const match of fs.readFileSync(require('path').join(__dirname, '../web/index.html'),'utf8').matchAll(/id="([^"]+)"/g)) elements.set(match[1], new Element('div'));
+vm.runInContext(fs.readFileSync(require('path').join(__dirname, '../web/index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1], context);
 (async()=>{
   elements.get('nodeFilter').value = 'all';
   await vm.runInContext('refresh()', context);

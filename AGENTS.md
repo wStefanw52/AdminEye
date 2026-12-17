@@ -1,8 +1,8 @@
 # AdminEye — памятка для работы с проектом
 
-Обновлено: 2 декабря 2026 года.
+Обновлено: 17 декабря 2026 года.
 [README.md](README.md) — главное руководство пользователя. Перед изменениями прочитай
-его и [PROJECT_STATUS.md](PROJECT_STATUS.md). Реализацию проверяй по текущему коду.
+его и [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md). Реализацию проверяй по текущему коду.
 
 ## Назначение
 
@@ -14,20 +14,20 @@
 
 | Файл | Назначение |
 |---|---|
-| `server.py` | TCP :9000, HTTP :8000, сессии, состояние узлов и очереди |
-| `index.html` | Интерфейс, стили и JavaScript без сборки |
+| `server/server.py` | TCP :9000, HTTP :8000, сессии, состояние узлов и очереди |
+| `web/index.html` | Интерфейс, стили и JavaScript без сборки |
 | `CSharp-Agent/AdminEye.exe` | Готовый самостоятельный агент Windows x64 на .NET Framework |
 | `CSharp-Agent/AdminEye.ico` | Значок, встроенный в EXE и выдаваемый сайтом по `/admineye.ico` |
 | `CSharp-Agent/build_csharp.ps1` | Сборка EXE с названием AdminEye и значком по умолчанию |
 | `CSharp-Agent/NodeWatchLauncher.cs` | Окно, параметры, наблюдатель и автозагрузка |
 | `CSharp-Agent/NodeWatchAgentNative.cs` | Метрики, TCP, пауза и возобновление |
 | `CSharp-Agent/NodeWatchAgentWindows.cs` | Экран, ввод, питание, материалы и GPU |
-| `Legacy-and-Tests/` | Проверки сервера, интерфейса и агента |
+| `tests/` | Проверки сервера, интерфейса и агента |
 
 ## Архитектура
 
 ```text
-AdminEye.exe -- TCP :9000 --> server.py <-- HTTP :8000 -- Браузер
+AdminEye.exe -- TCP :9000 --> server/server.py <-- HTTP :8000 -- Браузер
 ```
 
 Сервер использует стандартную библиотеку Python и `asyncio`.
@@ -89,7 +89,7 @@ HTTP и 2 000 000 байт декодированного фото.
 
 ## Правила изменений
 
-- При каждом изменении проекта обновляй README.md, AGENTS.md и PROJECT_STATUS.md.
+- При каждом изменении проекта обновляй README.md, AGENTS.md и docs/PROJECT_STATUS.md.
   Записывай изменения самого проекта. Сохраняй пользовательские разделы README,
   включая «Скрыть папку» и примеры команд.
 

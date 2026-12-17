@@ -1,5 +1,5 @@
 import asyncio,json,time,unittest
-import server
+from server import server
 class Runtime(unittest.IsolatedAsyncioTestCase):
  async def test_interval_and_duplicates(self):
   server.nodes.clear();server.screens.clear();writers=[]

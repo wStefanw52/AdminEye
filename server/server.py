@@ -4,7 +4,7 @@
   1. порт 9000 - принимает агентов (TCP, JSON-строки): метрики и канал экрана;
   2. порт 8000 - отдаёт веб-страницу (с входом по паролю) и данные для неё.
 
-Запуск:  python server.py
+Запуск:  python server/server.py
 Страница: http://localhost:8000  (с другого устройства: http://<IP сервера>:8000)
 
 Настройки через переменные окружения:
@@ -33,7 +33,7 @@ MAX_FRAME = 5_000_000  # максимальный размер одного ка
 NAMED_KEYS = {"Enter", "Backspace", "Tab", "Escape", "Delete", "Insert", "Home", "End",
               "PageUp", "PageDown", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"}
 NAMED_KEYS |= {f"F{i}" for i in range(1, 13)}
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ADMIN_USER = os.environ.get("NODEWATCH_USER", "admin")
 ADMIN_PASSWORD = os.environ.get("NODEWATCH_PASSWORD", "admin")
@@ -385,7 +385,7 @@ async def handle_http(reader, writer):
 
         # --- публичные маршруты: страница, значок и вход
         if url.path == "/":
-            with open(os.path.join(BASE_DIR, "index.html"), "rb") as f:
+            with open(os.path.join(BASE_DIR, "web", "index.html"), "rb") as f:
                 respond(writer, "200 OK", "text/html; charset=utf-8", f.read())
 
         elif url.path == "/admineye.ico" and method == "GET":

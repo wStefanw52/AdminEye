@@ -18,11 +18,13 @@ README — основное руководство по AdminEye. Здесь с�
 
 | Файл | Назначение |
 |---|---|
-| `server.py` | Сервер на `asyncio` со своим HTTP-парсером. Принимает данные агентов и обслуживает веб-интерфейс. |
+| `server/server.py` | Сервер на `asyncio` со своим HTTP-парсером. Принимает данные агентов и обслуживает веб-интерфейс. |
 | `CSharp-Agent/AdminEye.exe` | Самостоятельный Windows-агент с окном подключения, метриками, экраном и управлением. |
 | `CSharp-Agent/build_csharp.ps1` | Пересобирает EXE из исходников C# с названием и значком AdminEye. |
-| `index.html` | Веб-интерфейс со стилями и обычным JavaScript в одном файле, без npm и сборки. |
+| `web/index.html` | Веб-интерфейс со стилями и обычным JavaScript в одном файле, без npm и сборки. |
 | `CSharp-Agent/AdminEye.ico` | Один значок для EXE, окна агента, сайта и вкладки браузера. |
+| `tests/` | Тесты сервера, интерфейса и агента. |
+| [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) | История и состояние проекта. |
 
 Сервер использует стандартную библиотеку Python. Узлы, история метрик, события, очереди команд и сессии хранятся в оперативной памяти до перезапуска сервера.
 
@@ -76,13 +78,13 @@ README — основное руководство по AdminEye. Здесь с�
 ```powershell
 $env:NODEWATCH_PASSWORD="example-password"
 $env:NODEWATCH_TOKEN="example-token"
-python server.py
+python server/server.py
 ```
 
 В Linux:
 
 ```bash
-NODEWATCH_PASSWORD=example-password NODEWATCH_TOKEN=example-token python server.py
+NODEWATCH_PASSWORD=example-password NODEWATCH_TOKEN=example-token python server/server.py
 ```
 
 Оставьте сервер запущенным. Панель на самом сервере доступна по `http://localhost:8000`.
@@ -187,10 +189,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\CSharp-Agent\build_csharp.
 Автоматические проверки из корня проекта:
 
 ```powershell
-python -m unittest discover -s Legacy-and-Tests -v
-node Legacy-and-Tests/test_ui.cjs
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Legacy-and-Tests\test_native_remote_pause.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Legacy-and-Tests\test_native_autostart.ps1
+python -m unittest discover -s tests -v
+node tests/test_ui.cjs
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\test_native_remote_pause.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\test_native_autostart.ps1
 ```
 
 Для проверок PowerShell нужен собранный EXE. Тест автозагрузки C# использует временные ключи реестра отдельно от рабочей записи автозагрузки.
@@ -201,7 +203,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Legacy-and-Tests\test_nati
 - **Сервер сообщает WinError 10048.** Порт уже занят. Определите, какой процесс его слушает, и остановите прежний экземпляр сервера, если порт занят им.
 - **Не получается войти.** Сверьте логин и пароль со значениями, под которыми запущен сервер.
 - **PowerShell требует цифровую подпись или права администратора.** Используйте команду из раздела [«Сборка AdminEye.exe»](#сборка-admineyeexe).
-- **`python` не найден.** Попробуйте `py server.py`. На компьютере администратора нужен установленный Python. На игровых компьютерах для запуска `AdminEye.exe` достаточно Windows и .NET Framework.
+- **`python` не найден.** Попробуйте `py server/server.py`. На компьютере администратора нужен установленный Python. На игровых компьютерах для запуска `AdminEye.exe` достаточно Windows и .NET Framework.
 
 ## Доработки
 

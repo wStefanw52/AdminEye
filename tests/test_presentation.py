@@ -3,7 +3,7 @@ import base64
 import json
 import time
 import unittest
-import server
+from server import server
 
 
 class PresentationTests(unittest.IsolatedAsyncioTestCase):
